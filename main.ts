@@ -32,7 +32,15 @@ const MAX_CHARS = 1000;
 function shrinkToFit(text: string): string {
   // Shrink to fit rather than failing: cut at the last line break that fits,
   // else at the last space, else hard-truncate. Never throws over content.
-  let t = text.trim();
+  // Normalize first so the gate measures the canonical form: fold CRLF and
+  // lone CR to LF, and strip control characters other than LF/TAB, so a
+  // stray \r or control byte can never inflate the count or leak into the
+  // output. The poem above contains none of these, so its output is unchanged.
+  let t = text
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n\t ]/g, "")
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .trim();
   if (t.length <= MAX_CHARS) return t;
   const cut = t.slice(0, MAX_CHARS);
   const atBreak = cut.lastIndexOf("\n");
